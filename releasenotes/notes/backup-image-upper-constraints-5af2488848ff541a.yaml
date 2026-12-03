@@ -1,0 +1,12 @@
+---
+fixes:
+  - |
+    The backup container image now installs its Python dependencies against
+    the release's upper constraints, and lists ``eventlet`` as an explicit
+    requirement. Previously the image installed the newest release of every
+    library each time it was built. A newer ``oslo.service`` release no
+    longer installs ``eventlet``, which the PostgreSQL backup driver needs,
+    so rebuilt images failed every PostgreSQL backup, restore and replica
+    creation with "Cannot initialize 'eventlet' backend". The constraints
+    file can be overridden with the ``UPPER_CONSTRAINTS_FILE`` build
+    argument.

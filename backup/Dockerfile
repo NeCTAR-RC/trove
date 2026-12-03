@@ -5,6 +5,9 @@ LABEL maintainer="Trove Project (https://storyboard.openstack.org/#!/project/ope
 ARG DATASTORE="mysql"
 ARG DATASTORE_VERSION="8.4"
 ARG APTOPTS="-y -qq --no-install-recommends --allow-unauthenticated"
+# Pin the python dependencies to the release's upper constraints so that
+# rebuilding the image does not pick up newer, untested library releases.
+ARG UPPER_CONSTRAINTS_FILE="https://releases.openstack.org/constraints/upper/2026.1"
 
 RUN export DEBIAN_FRONTEND="noninteractive" \
     && export APT_KEY_DONT_WARN_ON_DANGEROUS_USAGE=1
@@ -24,7 +27,7 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* \
     && python3 -m venv /opt/trove-backup-venv \
-    && /opt/trove-backup-venv/bin/pip3  --no-cache-dir install -U -r requirements.txt \
+    && /opt/trove-backup-venv/bin/pip3  --no-cache-dir install -U -c $UPPER_CONSTRAINTS_FILE -r requirements.txt \
     && curl -sSL https://github.com/Yelp/dumb-init/releases/download/v1.2.2/dumb-init_1.2.2_amd64 -o /usr/local/bin/dumb-init \
     && chmod +x /usr/local/bin/dumb-init
 
