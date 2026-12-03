@@ -1,0 +1,13 @@
+---
+fixes:
+  - |
+    Fixes replica creation on clouds where Cinder runs with the Nectar
+    ``az_as_volume_type`` option. Trove requested the volume type of the
+    primary's volume for the replica. When the primary's volume had the
+    default type of its availability zone, Cinder looked that name up as
+    ``<type>-<az>`` (for example ``ardc-ardc``) and the replica failed with
+    ``Volume type is not available``. Set the new ``az_as_volume_type``
+    option to ``True`` in the Trove configuration to create such a replica
+    without a volume type, so that Cinder picks the type for the replica's
+    availability zone. The option defaults to ``False``, which keeps the
+    existing behaviour.

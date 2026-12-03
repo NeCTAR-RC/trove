@@ -1310,7 +1310,7 @@ class Instance(BuiltInstance):
                     LOG.error(f'Failed to get volume from Cinder, error: '
                               f'{str(e)}')
                     raise exception.NotFound(uuid=replica_source.volume_id)
-                volume_type = volume.volume_type
+                volume_type = cls._replica_volume_type(volume)
                 volume_size = volume.size
 
             dvm.validate_volume_type(context, volume_type,
@@ -1493,6 +1493,24 @@ class Instance(BuiltInstance):
         with notification.StartNotification(context, **call_args):
             return run_with_quotas(context.project_id, deltas,
                                    _create_resources)
+
+    @staticmethod
+    def _replica_volume_type(volume):
+        """Return the volume type to request for a replica of this volume.
+
+        A replica uses the volume type of its primary. A Cinder running
+        with az_as_volume_type gives a volume created without a volume type
+        the type named after the first part of its availability zone, and
+        looks up any requested type as '<type>-<az>'. Asking for the
+        reported type again therefore fails, so request no type and let
+        Cinder choose the one for the replica's availability zone.
+        """
+        volume_type = volume.volume_type
+        if CONF.az_as_volume_type and volume_type:
+            az = getattr(volume, 'availability_zone', None) or ''
+            if volume_type == az.split('-')[0]:
+                return None
+        return volume_type
 
     @classmethod
     def add_instance_modules(cls, context, instance_id, modules):

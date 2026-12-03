@@ -419,6 +419,55 @@ class TestReplication(trove_testtools.TestCase):
                           self.datastore_version, 2,
                           None, slave_of_id=str(uuid.uuid4()))
 
+    def test_replica_volume_type_copies_primary(self):
+        volume = Mock(volume_type='ardc', availability_zone='ardc')
+        self.assertEqual('ardc', Instance._replica_volume_type(volume))
+
+    def test_replica_volume_type_az_as_volume_type(self):
+        self.patch_conf_property('az_as_volume_type', True)
+        for volume_type, az, expected in (
+                # The default type of the AZ cannot be requested by name
+                ('ardc', 'ardc', None),
+                ('melbourne', 'melbourne-qh2', None),
+                # Any other type is requested again as it is reported
+                ('ssd', 'melbourne-qh2', 'ssd'),
+                ('melbourne', 'monash-02', 'melbourne'),
+                ('ardc', None, 'ardc'),
+                (None, 'ardc', None)):
+            volume = Mock(volume_type=volume_type, availability_zone=az)
+            self.assertEqual(expected,
+                             Instance._replica_volume_type(volume))
+
+    @patch.object(task_api.API, 'get_client', Mock(return_value=Mock()))
+    @patch.object(models, 'run_with_quotas')
+    @patch.object(Instance, 'validate_can_perform_action', Mock())
+    @patch.object(datastore_models.DatastoreVersionMetadata,
+                  'validate_volume_type')
+    @patch.object(clients, 'create_cinder_client')
+    def _create_replica(self, mock_cinder, mock_validate, mock_quotas,
+                        volume_type='ardc', availability_zone='ardc'):
+        """Run Instance.create up to the quota check for a replica.
+
+        Returns the volume type that was validated for the new replica.
+        """
+        mock_cinder.return_value.volumes.get.return_value = Mock(
+            volume_type=volume_type, availability_zone=availability_zone,
+            size=2)
+        context = trove_testtools.TroveTestContext(self)
+        Instance.create(
+            context, 'name', 1, "UUID", [], [], self.datastore,
+            self.datastore_version, 2, None,
+            availability_zone=availability_zone, slave_of_id=self.master.id)
+        self.assertTrue(mock_quotas.called)
+        return mock_validate.call_args[0][1]
+
+    def test_create_replica_copies_volume_type(self):
+        self.assertEqual('ardc', self._create_replica())
+
+    def test_create_replica_az_as_volume_type(self):
+        self.patch_conf_property('az_as_volume_type', True)
+        self.assertIsNone(self._create_replica())
+
 
 def trivial_key_function(id):
     return id * id

@@ -544,6 +544,14 @@ common_opts = [
                 'creating instances.'),
     cfg.DictOpt('az_role_mapping', default={},
                 help="Mapping between availability zone and role"),
+    cfg.BoolOpt('az_as_volume_type', default=False,
+                help='Set this to match the Cinder option of the same name. '
+                     'Such a Cinder gives a volume created without a volume '
+                     'type the type named after its availability zone, which '
+                     'cannot be requested by name. When true, a replica '
+                     'whose primary volume has that type is created without '
+                     'a volume type, so Cinder picks the type for the '
+                     "replica's availability zone."),
 ]
 
 # Mysql
